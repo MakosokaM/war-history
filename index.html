@@ -69,13 +69,13 @@
         <div class="w-9 h-9 rounded-lg bg-surface border border-bronze/40 flex items-center justify-center text-bronze font-serif font-bold text-lg">W</div>
         <div>
           <div class="font-serif font-bold tracking-wider text-base text-textMain group-hover:text-bronze transition">WAR HISTORY</div>
-          <div class="text-[11px] text-textMuted hidden sm:block">Историко-военная энциклопедия</div>
+          <div class="text-[11px] text-textMuted hidden sm:block">Военная историческая энциклопедия</div>
         </div>
       </button>
 
       <nav class="hidden md:flex items-center gap-1 text-sm">
-        <button onclick="navigate('home')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Войны</button>
-        <button onclick="navigate('war',{warId:'russo-ukrainian'})" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">РФ–Украина</button>
+        <button onclick="navigate('home')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Главная</button>
+        <button onclick="navigate('war',{warId:'russo-ukrainian'})" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Российско-украинская война</button>
         <button onclick="navigate('maps')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Карты</button>
         <button onclick="navigate('methodology')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Методология</button>
         <button onclick="navigate('feedback')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Обратная связь</button>
@@ -367,14 +367,11 @@
       { date: '06.08.2024', type: 'MEDIA_REPORT', title: 'Начало операции ВСУ в Курской области', status: 'HIGH_CONFIDENCE', source: 'ISW / Reuters' }
     ];
 
-    const SETTLEMENTS = [
-      { name: 'Киев', lng: 30.5234, lat: 50.4501, battleId: 'kyiv-2022', info: 'Столица Украины. Битва за Киев (февраль–апрель 2022).' },
-      { name: 'Харьков', lng: 36.2304, lat: 49.9935, battleId: 'kharkiv-2022', info: 'Крупный город на северо-востоке. Харьковское контрнаступление (сентябрь 2022).' },
-      { name: 'Авдеевка', lng: 37.7429, lat: 48.1399, battleId: 'avdiivka-2024', info: 'Укреплённый город в Донецкой области. Бои 2023–2024 гг.' },
-      { name: 'Херсон', lng: 32.6169, lat: 46.6354, info: 'Областной центр на юге. Освобождён ВСУ 11.11.2022.' },
-      { name: 'Запорожье', lng: 35.1396, lat: 47.8388, info: 'Важный промышленный и логистический центр.' },
-      { name: 'Одесса', lng: 30.7233, lat: 46.4825, info: 'Крупнейший порт Украины на Чёрном море.' },
-      { name: 'Днепр', lng: 35.0462, lat: 48.4647, info: 'Промышленный и транспортный узел в центральной Украине.' }
+    const WEAPON_STATEMENTS = [
+      { date: '04.08.2024', entity: 'Украина', title: 'Первые истребители F-16 официально поступили в Украину', text: 'Президент Украины Владимир Зеленский подтвердил передачу и начало боевого применения самолётов F-16.', status: 'CONFIRMED', source: 'Официальный сайт Президента Украины' },
+      { date: '19.04.2023', entity: 'Украина / США', title: 'Поступление комплексов ЗРК MIM-104 Patriot', text: 'Министерство обороны Украины подтвердило прибытие систем ПВО Patriot от США, Германии и Нидерландов.', status: 'CONFIRMED', source: 'Минобороны Украины / Пентагон' },
+      { date: '23.06.2022', entity: 'Украина / США', title: 'Начало поставок РСЗО M142 HIMARS', text: 'Первые американские реактивные системы залпового огня HIMARS прибыли в Украину.', status: 'CONFIRMED', source: 'МО Украины / Reuters' },
+      { date: '2022', entity: 'РФ', title: 'Принятие на вооружение и модернизация Т-90М «Прорыв»', text: 'По сообщениям МО РФ, модернизированные танки Т-90М поступили в строевые подразделения.', status: 'HIGH_CONFIDENCE', source: 'Официальные сводки / OSINT (Oryx)' }
     ];
 
     // ============================================================
@@ -772,6 +769,29 @@
     }
 
     function renderWeapons() {
+      const statementsBlock = `
+        <div class="mt-10 pt-8 border-t border-border">
+          <h2 class="font-serif text-2xl font-bold text-textMain mb-2">Хронология заявлений о вооружении</h2>
+          <p class="text-xs text-textMuted mb-4">Официальные сообщения о передаче техники, военной помощи и новых разработках.</p>
+          <div class="space-y-3">
+            ${WEAPON_STATEMENTS.map(s => `
+              <div class="rounded-xl bg-surface border border-border p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <div class="flex items-center gap-2">
+                    <span class="font-serif text-xs text-bronze tabular-nums">${s.date}</span>
+                    <span class="px-2 py-0.5 rounded bg-bg border border-border text-[10px] text-steel">${s.entity}</span>
+                  </div>
+                  ${renderBadge(s.status, true)}
+                </div>
+                <div class="text-sm font-semibold text-textMain">${s.title}</div>
+                <p class="text-xs text-textMuted mt-1 leading-relaxed">${s.text}</p>
+                <div class="text-[11px] text-textMuted mt-1.5">Источник: <span class="text-textMain">${s.source}</span></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
       // Шаг 1: Выбор страны
       if (!state.weaponCountry) {
         return `
@@ -789,6 +809,7 @@
                 </button>
               `).join('')}
             </div>
+            ${statementsBlock}
           </div>
         `;
       }
@@ -807,6 +828,11 @@
               { label: countryObj.name }
             ])}
             ${renderWarSubNav('weapons')}
+            <div class="mb-4">
+              <button onclick="state.weaponCountry=null;render()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-border text-xs text-textMain hover:border-bronze transition">
+                ← Сменить страну
+              </button>
+            </div>
             <h1 class="font-serif text-3xl font-bold text-textMain mb-2">${countryObj.name} — тип вооружения</h1>
             <p class="text-sm text-textMuted mb-6">Шаг 2 из 3: выберите категорию.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -817,6 +843,7 @@
                 </button>
               `).join('')}
             </div>
+            ${statementsBlock}
           </div>
         `;
       }
@@ -832,6 +859,14 @@
             { label: items[0]?.categoryLabel || '' }
           ])}
           ${renderWarSubNav('weapons')}
+          <div class="flex flex-wrap gap-2 mb-4">
+            <button onclick="state.weaponCategory=null;render()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-border text-xs text-textMain hover:border-bronze transition">
+              ← К типам вооружения
+            </button>
+            <button onclick="state.weaponCountry=null;state.weaponCategory=null;render()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-border text-xs text-textMuted hover:text-textMain hover:border-bronze transition">
+              Сменить страну
+            </button>
+          </div>
           <h1 class="font-serif text-3xl font-bold text-textMain mb-6">${items[0]?.categoryLabel || 'Образцы'}</h1>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             ${items.map(w => `
@@ -843,6 +878,7 @@
               </button>
             `).join('')}
           </div>
+          ${statementsBlock}
         </div>
       `;
     }
@@ -1220,20 +1256,37 @@
       const renderEditMarkers = () => {
         clearMarkers(editMarkers);
         if (state.editorMode !== 'edit-red' && state.editorMode !== 'edit-grey') return;
-        const zone = state.customZones.find(z => z.id === state.selectedZoneId) || state.customZones[0];
+        const zone = state.customZones.find(z => z.id === state.selectedZoneId) || state.customZones[state.customZones.length - 1];
         if (!zone) return;
         state.selectedZoneId = zone.id;
         const targetKey = state.editorMode === 'edit-grey' ? 'grey' : 'red';
         const color = targetKey === 'grey' ? '#94a3b8' : '#ef4444';
         (zone[targetKey] || []).forEach((pt, idx) => {
-          const m = new maplibregl.Marker({ color, draggable: true, scale: 0.72 }).setLngLat(pt).addTo(map);
+          const handle = document.createElement('div');
+          handle.style.width = '14px';
+          handle.style.height = '14px';
+          handle.style.borderRadius = '50%';
+          handle.style.backgroundColor = color;
+          handle.style.border = '2px solid #ffffff';
+          handle.style.boxShadow = '0 0 0 2px rgba(0,0,0,0.45)';
+          handle.style.cursor = 'grab';
+          handle.style.zIndex = '20';
+          const m = new maplibregl.Marker({ element: handle, draggable: true }).setLngLat(pt).addTo(map);
+          m.on('dragstart', () => {
+            handle.style.cursor = 'grabbing';
+            try { map.dragPan.disable(); } catch (e) {}
+          });
           m.on('drag', () => {
             const ll = m.getLngLat();
             zone[targetKey][idx] = [Number(ll.lng.toFixed(4)), Number(ll.lat.toFixed(4))];
             refreshDraftSource();
           });
-          m.on('dragend', () => saveCustomZones());
-          m.getElement().addEventListener('contextmenu', ev => {
+          m.on('dragend', () => {
+            handle.style.cursor = 'grab';
+            try { map.dragPan.enable(); } catch (e) {}
+            saveCustomZones();
+          });
+          handle.addEventListener('contextmenu', ev => {
             ev.preventDefault();
             ev.stopPropagation();
             if (zone[targetKey].length <= 3) { showToast('В полигоне должно оставаться минимум 3 точки.'); return; }
