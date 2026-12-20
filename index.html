@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAR HISTORY — Единая энциклопедия войн, сражений и военной истории</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- MapLibre GL JS (бесплатно, без API-ключа) -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <!-- Шрифты -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0E1116',
+            surface: '#161B22',
+            border: '#262C36',
+            textMain: '#E6EDF3',
+            textMuted: '#8B949E',
+            bronze: '#C89B54',
+            steel: '#58A6FF'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #0E1116; color: #E6EDF3; font-family: 'Inter', sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .map-dark-filter .maplibregl-canvas {
+      filter: invert(0.92) hue-rotate(180deg) brightness(0.92) contrast(0.92);
+    }
+    .maplibregl-popup-content {
+      background: #161B22 !important;
+      color: #E6EDF3 !important;
+      border: 1px solid #262C36 !important;
+      border-radius: 10px !important;
+      padding: 10px 12px !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 12px !important;
+    }
+    .maplibregl-popup-tip { border-top-color: #161B22 !important; border-bottom-color: #161B22 !important; }
+    .maplibregl-popup-close-button { color: #8B949E !important; font-size: 16px !important; padding: 2px 6px !important; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0E1116; }
+    ::-webkit-scrollbar-thumb { background: #262C36; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4452; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-bg text-textMain selection:bg-bronze/30">
+
+  <!-- Верхняя навигация -->
+  <header class="sticky top-0 z-40 border-b border-border bg-bg/95 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <button onclick="navigate('home')" class="flex items-center gap-3 text-left group">
+        <div class="w-9 h-9 rounded-lg bg-surface border border-bronze/40 flex items-center justify-center text-bronze font-serif font-bold text-lg">W</div>
+        <div>
+          <div class="font-serif font-bold tracking-wider text-base text-textMain group-hover:text-bronze transition">WAR HISTORY</div>
+          <div class="text-[11px] text-textMuted hidden sm:block">Историко-военная энциклопедия</div>
+        </div>
+      </button>
+
+      <nav class="hidden md:flex items-center gap-1 text-sm">
+        <button onclick="navigate('home')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Войны</button>
+        <button onclick="navigate('war',{warId:'russo-ukrainian'})" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">РФ–Украина</button>
+        <button onclick="navigate('maps')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Карты</button>
+        <button onclick="navigate('methodology')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Методология</button>
+        <button onclick="navigate('feedback')" class="px-3 py-1.5 rounded-lg text-textMuted hover:text-textMain hover:bg-surface transition">Обратная связь</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openSearch()" class="px-3 py-1.5 rounded-lg bg-surface border border-border text-xs text-textMuted hover:text-textMain hover:border-bronze/50 transition flex items-center gap-2">
+          <span>Поиск</span>
+          <kbd class="px-1.5 py-0.5 rounded bg-bg border border-border text-[10px]">/</kbd>
+        </button>
+        <button onclick="openAuthorEditor()" class="px-3 py-1.5 rounded-lg bg-bronze/15 border border-bronze/40 text-xs text-bronze font-medium hover:bg-bronze/25 transition">
+          Редактор
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контент SPA -->
+  <main id="app" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8"></main>
+
+  <!-- Подвал -->
+  <footer class="border-t border-border bg-surface/50 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-textMuted">
+      <div>© 2026 <span class="text-bronze font-semibold">WAR HISTORY</span> — Единая энциклопедия войн, сражений и военной истории.</div>
+      <div class="flex items-center gap-4">
+        <button onclick="navigate('methodology')" class="hover:text-textMain">Достоверность и источники</button>
+        <button onclick="navigate('feedback')" class="hover:text-textMain">Сообщить об ошибке</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Модальное окно глобального поиска -->
+  <div id="searchModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center pt-20 px-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-surface border border-border shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-border flex items-center gap-3">
+        <input id="searchInput" type="text" placeholder="Поиск по битвам, событиям, вооружению, атакам..." oninput="renderSearchResults()" class="flex-1 bg-transparent outline-none text-sm text-textMain placeholder:text-textMuted" />
+        <button onclick="closeSearch()" class="px-2 py-1 rounded bg-bg border border-border text-xs text-textMuted hover:text-textMain">Esc</button>
+      </div>
+      <div id="searchResults" class="max-h-96 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast уведомления (вместо alert) -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-surface border border-bronze/50 text-sm text-textMain shadow-xl max-w-sm"></div>
+
+  <script>
+    // ============================================================
+    // 1. СПРАВОЧНИКИ И ДАННЫЕ WAR HISTORY
+    // ============================================================
+    const VERIFICATION = {
+      CONFIRMED: { label: 'Подтверждено', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+      HIGH_CONFIDENCE: { label: 'Высокая достоверность', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+      PRELIMINARY: { label: 'Предварительно', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+      DISPUTED: { label: 'Спорные данные', cls: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
+      NO_DATA: { label: 'Нет достоверных данных', cls: 'bg-slate-500/15 text-slate-300 border-slate-500/30' }
+    };
+
+    const WARS = [
+      {
+        id: 'russo-ukrainian',
+        title: 'Российско-украинская война',
+        period: '2014 — настоящее время',
+        status: 'Активная фаза (приоритет №1)',
+        desc: 'Крупнейший вооружённый конфликт в Европе со времён Второй мировой войны: от аннексии Крыма и войны на Донбассе (2014–2021) до полномасштабного вторжения РФ 24 февраля 2022 года.',
+        ready: true
+      },
+      {
+        id: 'ww2',
+        title: 'Вторая мировая война',
+        period: '1939 — 1945',
+        status: 'В разработке',
+        desc: 'Глобальный вооружённый конфликт между странами Антигитлеровской коалиции и государствами «Оси». Раздел готовится к наполнению после завершения первого этапа.',
+        ready: false
+      },
+      {
+        id: 'ww1',
+        title: 'Первая мировая война',
+        period: '1914 — 1918',
+        status: 'В разработке',
+        desc: 'Один из самых масштабных конфликтов в истории человечества между Антантой и Центральными державами. Материалы будут опубликованы на третьем этапе развития.',
+        ready: false
+      }
+    ];
+
+    const PREHISTORY = [
+      { id: 'pre-1991', date: '24.08.1991', title: 'Независимость Украины и распад СССР', kind: 'Историческая предпосылка', status: 'CONFIRMED', summary: 'Провозглашение Акта независимости Украины, подтверждённого всеукраинским референдумом 1 декабря 1991 года.' },
+      { id: 'pre-1994', date: '05.12.1994', title: 'Будапештский меморандум', kind: 'Международное соглашение', status: 'CONFIRMED', summary: 'Украина отказалась от третьего в мире ядерного арсенала в обмен на гарантии уважения суверенитета и существующих границ.' },
+      { id: 'pre-2004', date: '2004', title: 'Оранжевая революция (исторический контекст)', kind: 'Политический контекст', status: 'CONFIRMED', summary: 'Массовые мирные протесты в Украине после фальсификации президентских выборов. Рассматривается как исторический контекст, а не как начало войны.' },
+      { id: 'pre-2013', date: '21.11.2013', title: 'Евромайдан и Революция Достоинства', kind: 'Непосредственные события', status: 'CONFIRMED', summary: 'Протесты против отказа от подписания Соглашения об ассоциации с ЕС, приведшие к смене власти в феврале 2014 года.' },
+      { id: 'pre-2014', date: '20.02.2014', title: 'Начало российской агрессии в Крыму и на Донбассе', kind: 'Начало войны', status: 'CONFIRMED', summary: 'Захват стратегических объектов в Крыму подразделениями без опознавательных знаков, проведение непризнанного референдума и начало боевых действий на востоке.' },
+      { id: 'pre-2022', date: '24.02.2022', title: 'Полномасштабное вторжение РФ в Украину', kind: 'Эскалация', status: 'CONFIRMED', summary: 'Начало крупномасштабной военной операции РФ с нескольких направлений: северного, восточного и южного.' }
+    ];
+
+    const RELATIONS = [
+      { date: '1991', sphere: 'Дипломатия', title: 'Установление дипломатических отношений', text: 'Признание границ между независимыми Украиной и РФ в рамках Беловежских соглашений.', status: 'CONFIRMED' },
+      { date: '1997', sphere: 'Договоры', title: 'Договор о дружбе, сотрудничестве и партнёрстве', text: 'Закрепление принципа нерушимости существующих границ и взаимного уважения территориальной целостности.', status: 'CONFIRMED' },
+      { date: '2003', sphere: 'Территория', title: 'Конфликт вокруг острова Тузла', text: 'Первый острый территориальный кризис между странами после строительства РФ дамбы в Керченском проливе.', status: 'CONFIRMED' },
+      { date: '2009', sphere: 'Экономика', title: 'Газовый кризис', text: 'Прекращение поставок газа через территорию Украины в январе 2009 года и подписание 10-летнего контракта.', status: 'CONFIRMED' },
+      { date: '2014', sphere: 'Конфликт', title: 'Разрыв военно-технического сотрудничества', text: 'После оккупации Крыма и начала войны на Донбассе сотрудничество в оборонной сфере прекращено.', status: 'CONFIRMED' },
+      { date: '2022', sphere: 'Дипломатия', title: 'Полный разрыв дипломатических отношений', text: '24 февраля 2022 года Украина официально разорвала дипломатические отношения с Российской Федерацией.', status: 'CONFIRMED' }
+    ];
+
+    const BATTLES = [
+      {
+        id: 'kyiv-2022',
+        year: '2022',
+        title: 'Битва за Киев',
+        dates: '24.02.2022 — 02.04.2022',
+        region: 'Киевская область',
+        center: [30.35, 50.52],
+        zoom: 9,
+        outcome: 'Победа Украины; отступление российских войск из Киевской, Черниговской и Сумской областей.',
+        summary: 'Оборонительная операция Сил обороны Украины по защите столицы от наступления российских войск с территории Беларуси.',
+        losses: 'Точные совокупные данные о потерях сторон не раскрыты; часть потерь техники подтверждена визуально (Oryx).',
+        lossesStatus: 'DISPUTED',
+        stages: [
+          { date: '24–27.02.2022', text: 'Бои за аэродром Гостомель, попытка прорыва к северным окраинам Киева.' },
+          { date: '01–20.03.2022', text: 'Позиционные бои в Ирпене, Буче, Макарове и Броварском направлении.' },
+          { date: '29.03–02.04.2022', text: 'Отвод российских войск и восстановление контроля ВСУ над всей Киевской областью.' }
+        ],
+        statements: [
+          { side: 'Украина', date: '02.04.2022', text: 'Минобороны Украины официально заявило о полном освобождении Киевской области от российских войск.', status: 'CONFIRMED' },
+          { side: 'РФ', date: '29.03.2022', text: 'Минобороны РФ заявило о «решении кардинально сократить военную активность на киевском и черниговском направлениях».', status: 'DISPUTED' }
+        ]
+      },
+      {
+        id: 'kharkiv-2022',
+        year: '2022',
+        title: 'Харьковское контрнаступление',
+        dates: '06.09.2022 — 02.10.2022',
+        region: 'Харьковская область',
+        center: [37.1, 49.5],
+        zoom: 8.5,
+        outcome: 'Освобождение Балаклеи, Изюма, Купянска и значительной части Харьковской области.',
+        summary: 'Стремительная наступательная операция ВСУ, приведшая к обрушению северо-восточного участка фронта РФ.',
+        losses: 'Значительные трофеи бронетехники, подтверждённые OSINT-проектами.',
+        lossesStatus: 'HIGH_CONFIDENCE',
+        stages: [
+          { date: '06–08.09.2022', text: 'Прорыв обороны в районе Балаклеи и продвижение к реке Оскол.' },
+          { date: '10–12.09.2022', text: 'Освобождение Купянска и Изюма, отход российских подразделений на восток.' }
+        ],
+        statements: [
+          { side: 'Украина', date: '10.09.2022', text: 'Генштаб ВСУ подтвердил вход подразделений в Купянск и Изюм.', status: 'CONFIRMED' },
+          { side: 'РФ', date: '10.09.2022', text: 'МО РФ назвало отход «перегруппировкой войск из районов Балаклеи и Изюма».', status: 'DISPUTED' }
+        ]
+      },
+      {
+        id: 'avdiivka-2024',
+        year: '2024',
+        title: 'Бои за Авдеевку',
+        dates: '10.10.2023 — 17.02.2024',
+        region: 'Донецкая область',
+        center: [37.74, 48.14],
+        zoom: 10,
+        outcome: 'Отход подразделений ВСУ из города; переход Авдеевки под контроль ВС РФ.',
+        summary: 'Многомесячное сражение за укреплённый промышленный пригород Донецка с масштабным применением авиации и бронетехники.',
+        losses: 'Тяжёлые потери обеих сторон; точные цифры отсутствуют.',
+        lossesStatus: 'NO_DATA',
+        stages: [
+          { date: '10.10.2023', text: 'Начало крупного наступления РФ на северном и южном флангах города.' },
+          { date: '17.02.2024', text: 'Приказ командования ВСУ о выходе из города для сохранения личного состава.' }
+        ],
+        statements: [
+          { side: 'Украина', date: '17.02.2024', text: 'Главком ВСУ объявил о выводе подразделений из Авдеевки во избежание окружения.', status: 'CONFIRMED' },
+          { side: 'РФ', date: '17.02.2024', text: 'МО РФ заявило о полном взятии города под контроль.', status: 'CONFIRMED' }
+        ]
+      }
+    ];
+
+    const ATTACKS = [
+      {
+        id: 'atk-2022-10-10',
+        date: '10.10.2022',
+        type: 'Комбинированная',
+        location: 'Киев, Львов, Днепр, Харьков и др.',
+        targets: 'Объекты энергетической инфраструктуры и жилые кварталы',
+        casualties: 'Более 20 погибших, свыше 100 раненых (официальные данные ГСЧС / ОП)',
+        intercepted: '43 крылатые ракеты и 13 БПЛА (по сообщению Воздушных сил ВСУ)',
+        consequences: 'Массовые перебои с электроснабжением, водоснабжением и связью в ряде областей.',
+        status: 'HIGH_CONFIDENCE',
+        statements: [
+          { entity: 'Украина', author: 'Владимир Зеленский, Президент Украины', date: '10.10.2022', text: 'Заявил, что удары направлены на объекты энергетики и мирных жителей с целью вызвать панику и хаос, и призвал партнёров усилить ПВО.', source: 'Официальный сайт Президента Украины', url: 'https://www.president.gov.ua' },
+          { entity: 'Российская Федерация', author: 'Владимир Путин, Президент РФ / МО РФ', date: '10.10.2022', text: 'Заявлено о нанесении массированного удара высокоточным оружием по «объектам военного управления, связи и энергетики» Украины.', source: 'МО РФ / официальные сообщения', url: 'https://www.bbc.com' },
+          { entity: 'ООН', author: 'Антониу Гутерриш, Генеральный секретарь ООН', date: '10.10.2022', text: 'Выразил глубокую шокированность масштабными ракетными ударами по городам Украины и назвал это неприемлемой эскалацией войны.', source: 'ООН (UN News)', url: 'https://news.un.org' }
+        ]
+      },
+      {
+        id: 'atk-2023-12-29',
+        date: '29.12.2023',
+        type: 'Ракетная',
+        location: 'Киев, Одесса, Запорожье, Львов, Харьков',
+        targets: 'Промышленные объекты, складские помещения, жилые дома',
+        casualties: 'Десятки погибших и более 150 пострадавших',
+        intercepted: '114 воздушных целей из ~158 (официальное сообщение ВС ВСУ)',
+        consequences: 'Одна из крупнейших комбинированных воздушных атак за 2023 год.',
+        status: 'HIGH_CONFIDENCE',
+        statements: [
+          { entity: 'Украина', author: 'Воздушные силы ВСУ / ОП Украины', date: '29.12.2023', text: 'Сообщили о самой массированной воздушной атаке с применением ракет различных типов и ударных БПЛА.', source: 'Reuters / ВС ВСУ', url: 'https://www.reuters.com' },
+          { entity: 'Российская Федерация', author: 'Минобороны РФ', date: '29.12.2023', text: 'Заявлено о групповых ударах по объектам военно-промышленного комплекса, аэродромам и складам боеприпасов.', source: 'Сводка МО РФ', url: 'https://www.bbc.com' },
+          { entity: 'ООН', author: 'Мохамед Хьяри, помощник Генсека ООН', date: '29.12.2023', text: 'Осудил удары по гражданским объектам и призвал к соблюдению международного гуманитарного права.', source: 'Совет Безопасности ООН', url: 'https://news.un.org' }
+        ]
+      },
+      {
+        id: 'atk-2024-07-08',
+        date: '08.07.2024',
+        type: 'Ракетная',
+        location: 'Киев, Днепр, Кривой Рог',
+        targets: 'Медицинский центр «Охматдет», жилые и административные здания',
+        casualties: 'Более 40 погибших, свыше 170 раненых',
+        intercepted: '30 ракет (официальные данные ВС ВСУ)',
+        consequences: 'Тяжёлые повреждения детской больницы «Охматдет» в Киеве.',
+        status: 'CONFIRMED',
+        statements: [
+          { entity: 'Украина', author: 'Владимир Зеленский, Президент Украины / СБУ', date: '08.07.2024', text: 'Заявлено о прямом попадании российской крылатой ракеты Х-101 в корпус детской больницы «Охматдет».', source: 'Официальный сайт Президента Украины', url: 'https://www.president.gov.ua' },
+          { entity: 'Российская Федерация', author: 'Минобороны РФ', date: '08.07.2024', text: 'Обвинения отвергнуты; российская сторона заявила, что разрушения якобы вызваны падением украинской ракеты ПВО.', source: 'Заявление МО РФ', url: 'https://www.bbc.com' },
+          { entity: 'ООН', author: 'Даниэль Белль, глава Мониторинговой миссии ООН по правам человека', date: '09.07.2024', text: 'Миссия ООН заявила о высокой вероятности прямого попадания именно российской ракеты в детскую больницу.', source: 'OHCHR ООН', url: 'https://www.ohchr.org' }
+        ]
+      }
+    ];
+
+    const WEAPON_COUNTRIES = [
+      { id: 'ukraine', name: 'Украина', desc: 'Вооружение и военная техника Сил обороны Украины, включая международные поставки.' },
+      { id: 'russia', name: 'Россия', desc: 'Вооружение и военная техника ВС РФ, подтверждённые на фото, видео и в открытых источниках.' }
+    ];
+
+    const WEAPONS = [
+      {
+        id: 'ak-74m',
+        name: 'АК-74М',
+        category: 'assault-rifles',
+        categoryLabel: 'Автоматы и штурмовые винтовки',
+        country: 'russia',
+        sideLabel: 'РФ',
+        origin: 'Российская Федерация',
+        image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/AK-74M_rifle.jpg/640px-AK-74M_rifle.jpg',
+        status: 'Производится · Подтверждено документами и OSINT',
+        verification: 'CONFIRMED',
+        info: {
+          developerCountry: 'Российская Федерация',
+          developer: 'Конструкторское бюро Ижевского машиностроительного завода',
+          manufacturer: 'Ижевский машиностроительный завод («Ижмаш»)',
+          type: 'Штурмовая винтовка',
+          devYear: 'Вторая половина 1980-х — начало 1990-х годов',
+          adopted: '1991 год',
+          status: 'Производится',
+          operators: 'Российская Федерация, Азербайджанская Республика, Республика Армения, Арабская Республика Египет, Республика Кипр, Греческая Республика, Украина'
+        },
+        description: 'АК-74М (индекс ГРАУ — 6П34) — модернизированный 5,45-мм автомат Калашникова, разработанный на Ижевском машиностроительном заводе и принятый на вооружение в 1991 году. Серийно выпускается концерном «Калашников». Он задумывался как универсальная платформа, объединившая функции АК-74, АКС-74 и их ночных модификаций (АК-74Н, АКС-74Н).',
+        history: [
+          'АК-74М был разработан на базе автомата АК-74, принятого на вооружение Советской армии в 1974 году. Создание модернизированной модели стало результатом необходимости дальнейшего совершенствования стрелкового вооружения и повышения удобства эксплуатации автомата в различных условиях.',
+          'В конце 1980-х — начале 1990-х годов Ижевский машиностроительный завод занимался разработкой модернизированной версии АК-74, получившей обозначение АК-74М. Основной целью модернизации было объединение нескольких вариантов автомата в одну универсальную модель, а также улучшение эргономики и эксплуатационных характеристик.',
+          'Одним из главных изменений стал складной приклад из ударопрочного полимера, заменивший металлический приклад предыдущих моделей. Кроме того, автомат получил обновлённые цевьё и ствольную накладку из полимерных материалов, а также универсальную боковую планку для установки оптических и ночных прицелов.',
+          'При этом конструкция автоматики и основные принципы работы остались практически без изменений. АК-74М сохранил калибр 5,45 мм и возможность использования стандартных магазинов на 30 патронов. В 1991 году автомат был принят на вооружение Вооружённых сил России.',
+          'Благодаря унификации конструкции, использованию полимерных материалов и возможности установки дополнительного оборудования АК-74М получил широкое распространение в российских вооружённых силах и других силовых структурах.'
+        ],
+        specs: 'Калибр: 5,45×39 мм · Масса: 3,6 кг · Длина: 943 мм · Ствол: 415 мм · Темп: 650 выстр./мин',
+        specsTable: [
+          ['Калибр', '5,45 мм'],
+          ['Тип боеприпаса', '5,45×39 мм'],
+          ['Масса', '3,6 кг'],
+          ['Длина', '943 мм'],
+          ['Длина ствола', '415 мм'],
+          ['Тип автоматики', 'Отвод пороховых газов из канала ствола, запирание поворотным затвором'],
+          ['Принцип работы', 'Отвод пороховых газов из канала ствола и запирание канала ствола поворотным затвором'],
+          ['Темп стрельбы', '650 выстрелов в минуту'],
+          ['Начальная скорость пули', '900 м/с'],
+          ['Эффективная дальность', '440 м'],
+          ['Прицельная дальность', '1000 м'],
+          ['Ёмкость магазина', '30 патронов'],
+          ['Тип магазина', 'Отъёмный коробчатый секторный двухрядный'],
+          ['Режимы стрельбы', 'Автоматический и одиночный']
+        ],
+        usage: 'Основной штатный автомат пехотных подразделений РФ с начала войны в 2014 году.',
+        source: 'Официальные данные / массовое присутствие на фото и видео'
+      },
+      { id: 't-64bv', name: 'Т-64БВ', category: 'mbt', categoryLabel: 'Основные боевые танки', country: 'ukraine', sideLabel: 'Украина', origin: 'СССР (модернизация — Украина)', status: 'Идентифицировано OSINT', verification: 'CONFIRMED', specs: 'Орудие: 125 мм гладкоствольное · Экипаж: 3 чел. · Броня: комбинированная + ДЗ «Контакт-1»', usage: 'Основной массовый танк бронетанковых и механизированных бригад ВСУ в 2014–2026 годах.', source: 'Oryx / Минобороны Украины' },
+      { id: 't-64bm-bulat', name: 'Т-64БМ «Булат»', category: 'mbt', categoryLabel: 'Основные боевые танки', country: 'ukraine', sideLabel: 'Украина', origin: 'Украина (ХКБМ / завод им. Малышева)', status: 'Идентифицировано OSINT', verification: 'CONFIRMED', specs: 'Орудие: 125 мм КБА-3 · Экипаж: 3 чел. · Броня: встроенная ДЗ «Нож» · Двигатель: 5ТДФМ (850 л.с.)', usage: 'Глубокая украинская модернизация Т-64БВ с усиленным бронированием и обновлённой СУО, активно применяемая ВСУ.', source: 'Oryx / Минобороны Украины' },
+      { id: 't-90m', name: 'Т-90М «Прорыв»', category: 'mbt', categoryLabel: 'Основные боевые танки', country: 'russia', sideLabel: 'РФ', origin: 'Российская Федерация', status: 'Замечено на фото/видео и OSINT', verification: 'HIGH_CONFIDENCE', specs: 'Орудие: 125 мм 2А46М-5 · ДЗ: «Реликт» · Двигатель: 1130 л.с. · Экипаж: 3 чел.', usage: 'Наиболее современная серийная модификация танков РФ, применяемая с 2022 года.', source: 'Oryx (визуально подтверждённые потери и трофеи)' },
+      { id: 'himars', name: 'M142 HIMARS', category: 'mlrs', categoryLabel: 'РСЗО', country: 'ukraine', sideLabel: 'Украина', origin: 'США', status: 'Подтверждено официально', verification: 'CONFIRMED', specs: 'Боеприпасы: 6×GMLRS / 1×ATACMS · Дальность: до 84–300 км', usage: 'Высокоточные удары по складам боеприпасов, штабам и логистике с лета 2022 года.', source: 'Пентагон / Минобороны Украины' },
+      { id: 'patriot', name: 'MIM-104 Patriot', category: 'sam', categoryLabel: 'Зенитные ракетные комплексы', country: 'ukraine', sideLabel: 'Украина', origin: 'США', status: 'Подтверждено официально', verification: 'CONFIRMED', specs: 'Дальность перехвата: до 160 км · Цели: аэродинамические и баллистические ракеты', usage: 'Оборона воздушного пространства и перехват баллистических целей с 2023 года.', source: 'Официальные заявления партнёров и ВС ВСУ' },
+      { id: 'f-16', name: 'F-16 Fighting Falcon', category: 'fighters', categoryLabel: 'Истребители', country: 'ukraine', sideLabel: 'Украина', origin: 'США', status: 'Подтверждено официально', verification: 'CONFIRMED', specs: 'Макс. скорость: 2100 км/ч · Вооружение: AIM-120, AIM-9, JDAM', usage: 'Усиление ПВО и многоцелевые задачи ВВС Украины с лета 2024 года.', source: 'Официальное заявление Президента Украины (04.08.2024)' },
+      { id: 'shahed-136', name: 'Shahed-136 / «Герань-2»', category: 'loitering-munitions', categoryLabel: 'Барражирующие боеприпасы', country: 'russia', sideLabel: 'РФ', origin: 'Иран / локализация РФ', status: 'Идентифицировано OSINT и обломками', verification: 'HIGH_CONFIDENCE', specs: 'Боевая часть: ~40–50 кг · Дальность: до 1000–2000 км', usage: 'Массированное применение по энергетической и городской инфраструктуре с осени 2022 года.', source: 'ООН / Reuters / независимые расследования' }
+    ];
+
+    const EVENTS = [
+      { date: '24.02.2022', type: 'VERIFIED_FACT', title: 'Начало полномасштабного вторжения РФ', status: 'CONFIRMED', source: 'ООН / Reuters' },
+      { date: '02.04.2022', type: 'VERIFIED_FACT', title: 'Освобождение Киевской области', status: 'CONFIRMED', source: 'Генштаб ВСУ / ISW' },
+      { date: '11.11.2022', type: 'VERIFIED_FACT', title: 'Освобождение Херсона', status: 'CONFIRMED', source: 'BBC / Минобороны Украины' },
+      { date: '06.08.2024', type: 'MEDIA_REPORT', title: 'Начало операции ВСУ в Курской области', status: 'HIGH_CONFIDENCE', source: 'ISW / Reuters' }
+    ];
+
+    const SETTLEMENTS = [
+      { name: 'Киев', lng: 30.5234, lat: 50.4501, battleId: 'kyiv-2022', info: 'Столица Украины. Битва за Киев (февраль–апрель 2022).' },
+      { name: 'Харьков', lng: 36.2304, lat: 49.9935, battleId: 'kharkiv-2022', info: 'Крупный город на северо-востоке. Харьковское контрнаступление (сентябрь 2022).' },
+      { name: 'Авдеевка', lng: 37.7429, lat: 48.1399, battleId: 'avdiivka-2024', info: 'Укреплённый город в Донецкой области. Бои 2023–2024 гг.' },
+      { name: 'Херсон', lng: 32.6169, lat: 46.6354, info: 'Областной центр на юге. Освобождён ВСУ 11.11.2022.' },
+      { name: 'Запорожье', lng: 35.1396, lat: 47.8388, info: 'Важный промышленный и логистический центр.' },
+      { name: 'Одесса', lng: 30.7233, lat: 46.4825, info: 'Крупнейший порт Украины на Чёрном море.' },
+      { name: 'Днепр', lng: 35.0462, lat: 48.4647, info: 'Промышленный и транспортный узел в центральной Украине.' }
+    ];
+
+    // ============================================================
+    // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // ============================================================
+    let activeMap = null;
+    let draftMarkers = [];
+    let editMarkers = [];
+
+    const state = {
+      route: 'home',
+      warId: 'russo-ukrainian',
+      battleYear: 'all',
+      selectedBattleId: 'kyiv-2022',
+      selectedAttackId: 'atk-2022-10-10',
+      weaponCountry: null,
+      weaponCategory: null,
+      selectedWeaponId: 'ak-74m',
+      baseMapStyle: 'carto-dark',
+      layerCaptured: true,
+      layerRuClaimed: false,
+      layerSettlements: true,
+      isAuthor: sessionStorage.getItem('wh_author') === '1',
+      editorMode: 'draw',
+      editorBufferKm: 3,
+      editorDraftPoints: [],
+      selectedZoneId: null,
+      customZones: JSON.parse(localStorage.getItem('wh_custom_zones') || '[]')
+    };
+
+    function saveCustomZones() {
+      localStorage.setItem('wh_custom_zones', JSON.stringify(state.customZones));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function destroyActiveMap() {
+      if (activeMap) {
+        try { activeMap.remove(); } catch (e) {}
+        activeMap = null;
+      }
+    }
+
+    function navigate(route, params = {}) {
+      state.route = route;
+      Object.assign(state, params);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    function renderBadge(key, small = false) {
+      const v = VERIFICATION[key] || VERIFICATION.NO_DATA;
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full border ${small ? 'text-[10px]' : 'text-[11px]'} font-medium ${v.cls}">${v.label}</span>`;
+    }
+
+    function renderBreadcrumbs(items) {
+      return `
+        <nav class="flex flex-wrap items-center gap-1.5 text-xs text-textMuted mb-5">
+          ${items.map((it, idx) => idx === items.length - 1
+            ? `<span class="text-textMain font-medium">${it.label}</span>`
+            : `<button onclick="${it.action}" class="hover:text-bronze transition">${it.label}</button><span class="text-border">/</span>`
+          ).join('')}
+        </nav>
+      `;
+    }
+
+    function renderWarSubNav(active) {
+      const tabs = [
+        ['war', 'Обзор'],
+        ['prehistory', 'Предыстория'],
+        ['relations', 'Отношения (1991)'],
+        ['battles', 'Сражения'],
+        ['attacks', 'Атаки'],
+        ['weapons', 'Вооружение'],
+        ['events', 'События'],
+        ['stats', 'Статистика'],
+        ['timeline', 'Хронология'],
+        ['maps', 'Карты']
+      ];
+      return `
+        <div class="flex flex-wrap gap-1.5 p-1.5 rounded-xl bg-surface border border-border mb-6">
+          ${tabs.map(([id, label]) => `
+            <button onclick="${id === 'weapons' ? "state.weaponCountry=null;state.weaponCategory=null;" : ''}navigate('${id}',{warId:'russo-ukrainian'})"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium transition ${active === id ? 'bg-bronze text-bg font-semibold' : 'text-textMuted hover:text-textMain hover:bg-bg'}">
+              ${label}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // ============================================================
+    // 3. РЕНДЕР СТРАНИЦ
+    // ============================================================
+    function renderHome() {
+      return `
+        <div class="fade-in space-y-10">
+          <section class="rounded-3xl bg-surface border border-border p-8 sm:p-12">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bronze/15 border border-bronze/40 text-xs text-bronze font-semibold mb-4">
+              Историко-военная энциклопедия
+            </div>
+            <h1 class="font-serif text-4xl sm:text-5xl font-bold text-textMain tracking-tight">WAR HISTORY</h1>
+            <p class="mt-4 max-w-2xl text-textMuted leading-relaxed text-sm sm:text-base">
+              Структурированная и верифицированная база знаний о войнах, сражениях, исторических предпосылках,
+              территориальных изменениях, статистике и вооружении с прозрачной маркировкой достоверности источников.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <button onclick="navigate('war',{warId:'russo-ukrainian'})" class="px-5 py-2.5 rounded-xl bg-bronze text-bg font-semibold text-sm hover:opacity-90 transition">
+                Открыть: Российско-украинская война →
+              </button>
+              <button onclick="navigate('maps')" class="px-5 py-2.5 rounded-xl bg-bg border border-border text-sm text-textMain hover:border-bronze/60 transition">
+                Интерактивный атлас карт
+              </button>
+            </div>
+          </section>
+
+          <section>
+            <h2 class="font-serif text-2xl font-bold text-textMain mb-4">Основные направления</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              ${WARS.map(w => `
+                <button onclick="navigate('war',{warId:'${w.id}'})" class="text-left rounded-2xl bg-surface border border-border p-6 hover:border-bronze/60 transition flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                      <span class="font-serif text-xs text-bronze tabular-nums">${w.period}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] border ${w.ready ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-500/15 text-slate-300 border-slate-500/30'}">${w.status}</span>
+                    </div>
+                    <h3 class="font-serif text-xl font-bold text-textMain mb-2">${w.title}</h3>
+                    <p class="text-sm text-textMuted leading-relaxed">${w.desc}</p>
+                  </div>
+                  <div class="mt-5 text-xs text-bronze font-semibold">${w.ready ? 'Перейти в раздел →' : 'Открыть обзор →'}</div>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderWarHub() {
+      const war = WARS.find(w => w.id === state.warId) || WARS[0];
+      if (!war.ready) {
+        return `
+          <div class="fade-in">
+            ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: war.title }])}
+            <div class="rounded-2xl bg-surface border border-border p-8 max-w-3xl">
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs bg-slate-500/15 text-slate-300 border border-slate-500/30 mb-3">${war.status}</span>
+              <h1 class="font-serif text-3xl font-bold text-textMain">${war.title}</h1>
+              <div class="font-serif text-bronze mt-1 tabular-nums">${war.period}</div>
+              <p class="text-sm text-textMuted mt-4 leading-relaxed">${war.desc}</p>
+              <button onclick="navigate('home')" class="mt-6 px-4 py-2 rounded-lg bg-bg border border-border text-xs text-textMain hover:border-bronze">← Вернуться на главную</button>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: war.title }])}
+          ${renderWarSubNav('war')}
+          <div class="rounded-2xl bg-surface border border-border p-7 mb-6">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="font-serif text-bronze text-sm tabular-nums">${war.period}</span>
+              ${renderBadge('HIGH_CONFIDENCE', true)}
+            </div>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-textMain">${war.title}</h1>
+            <p class="text-sm text-textMuted mt-3 max-w-3xl leading-relaxed">${war.desc}</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${[
+              ['prehistory', 'Предыстория (1991–2022)', 'Ключевые вехи от распада СССР до 24 февраля 2022 года.'],
+              ['relations', 'Российско-украинские отношения', 'Хронология политических, экономических и дипломатических отношений с 1991 года.'],
+              ['battles', 'Битвы и сражения', 'Фильтр по годам, региональные карты фронта, этапы и заявления сторон.'],
+              ['attacks', 'Атаки и обстрелы', 'Реестр ударов, последствия и заявления отдельных государств.'],
+              ['weapons', 'Вооружение', '3-шаговый каталог: Страна → Тип → Список → Подробная карточка.'],
+              ['maps', 'Интерактивный атлас карт', 'Бесплатная карта OpenStreetMap + MapLibre GL JS со слоями.']
+            ].map(([route, t, d]) => `
+              <button onclick="navigate('${route}')" class="text-left rounded-2xl bg-surface border border-border p-5 hover:border-bronze/60 transition">
+                <h3 class="font-serif text-lg font-bold text-textMain">${t}</h3>
+                <p class="text-xs text-textMuted mt-1.5 leading-relaxed">${d}</p>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPrehistory() {
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'РФ–Украина', action: "navigate('war')" }, { label: 'Предыстория' }])}
+          ${renderWarSubNav('prehistory')}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-2">Предыстория войны</h1>
+          <p class="text-sm text-textMuted mb-6">Последовательность исторических предпосылок, контекста и непосредственного начала конфликта.</p>
+          <div class="space-y-3">
+            ${PREHISTORY.map(p => `
+              <div class="rounded-2xl bg-surface border border-border p-5">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="font-serif text-bronze text-sm tabular-nums">${p.date}</span>
+                  <span class="px-2 py-0.5 rounded bg-bg border border-border text-[11px] text-textMuted">${p.kind}</span>
+                  ${renderBadge(p.status, true)}
+                </div>
+                <h3 class="font-serif text-xl font-bold text-textMain">${p.title}</h3>
+                <p class="text-sm text-textMuted mt-1.5 leading-relaxed">${p.summary}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRelations() {
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'РФ–Украина', action: "navigate('war')" }, { label: 'Отношения' }])}
+          ${renderWarSubNav('relations')}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-2">Российско-украинские отношения (1991–н.в.)</h1>
+          <p class="text-sm text-textMuted mb-6">Ключевые политические, дипломатические и экономические события между двумя странами.</p>
+          <div class="space-y-3">
+            ${RELATIONS.map(r => `
+              <div class="rounded-2xl bg-surface border border-border p-5">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="font-serif text-bronze text-sm tabular-nums">${r.date}</span>
+                  <span class="px-2 py-0.5 rounded bg-bg border border-border text-[11px] text-steel">${r.sphere}</span>
+                  ${renderBadge(r.status, true)}
+                </div>
+                <h3 class="font-serif text-lg font-bold text-textMain">${r.title}</h3>
+                <p class="text-sm text-textMuted mt-1">${r.text}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBattles() {
+      const years = ['all', '2022', '2024'];
+      const list = state.battleYear === 'all' ? BATTLES : BATTLES.filter(b => b.year === state.battleYear);
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'РФ–Украина', action: "navigate('war')" }, { label: 'Сражения' }])}
+          ${renderWarSubNav('battles')}
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <h1 class="font-serif text-3xl font-bold text-textMain">Битвы и сражения</h1>
+              <p class="text-sm text-textMuted mt-1">Выберите год и откройте подробную страницу операции с региональной картой и заявлениями сторон.</p>
+            </div>
+            <div class="flex gap-1.5">
+              ${years.map(y => `
+                <button onclick="state.battleYear='${y}';render()" class="px-3 py-1.5 rounded-lg text-xs border ${state.battleYear === y ? 'bg-bronze text-bg border-bronze font-semibold' : 'bg-surface border-border text-textMuted hover:text-textMain'}">
+                  ${y === 'all' ? 'Все годы' : y}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            ${list.map(b => `
+              <button onclick="navigate('battle-detail',{selectedBattleId:'${b.id}'})" class="text-left rounded-2xl bg-surface border border-border p-5 hover:border-bronze/60 transition">
+                <div class="font-serif text-xs text-bronze tabular-nums mb-1">${b.dates}</div>
+                <h3 class="font-serif text-xl font-bold text-textMain">${b.title}</h3>
+                <div class="text-xs text-textMuted mt-1">${b.region}</div>
+                <p class="text-sm text-textMuted mt-3 line-clamp-3">${b.summary}</p>
+                <div class="mt-4 text-xs text-bronze font-semibold">Открыть карту и хронологию →</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBattleDetail() {
+      const b = BATTLES.find(x => x.id === state.selectedBattleId) || BATTLES[0];
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'Сражения', action: "navigate('battles')" }, { label: b.title }])}
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+              <div class="rounded-2xl bg-surface border border-border p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <div class="text-xs text-bronze font-serif tabular-nums">${b.dates} · ${b.region}</div>
+                    <h1 class="font-serif text-3xl font-bold text-textMain">${b.title}</h1>
+                  </div>
+                  ${renderBadge(b.lossesStatus)}
+                </div>
+                <div id="maplibreBattle" style="height: 360px; width: 100%;" class="rounded-xl border border-border bg-[#0b1017] overflow-hidden ${state.baseMapStyle === 'carto-dark' ? 'map-dark-filter' : ''}"></div>
+              </div>
+
+              <div class="rounded-2xl bg-surface border border-border p-6">
+                <h2 class="font-serif text-xl font-bold text-textMain mb-3">Этапы сражения</h2>
+                <div class="space-y-3">
+                  ${b.stages.map(st => `
+                    <div class="p-3 rounded-xl bg-bg border border-border">
+                      <div class="font-serif text-xs text-bronze tabular-nums">${st.date}</div>
+                      <p class="text-sm text-textMain mt-0.5">${st.text}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-surface border border-border p-6">
+                <h2 class="font-serif text-xl font-bold text-textMain mb-3">Хронология заявлений сторон о населённом пункте</h2>
+                <div class="space-y-3">
+                  ${b.statements.map(s => `
+                    <div class="p-3.5 rounded-xl bg-bg border border-border">
+                      <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <span class="text-xs font-semibold ${s.side === 'Украина' ? 'text-sky-300' : 'text-orange-300'}">${s.side}</span>
+                        <div class="flex items-center gap-2"><span class="text-xs font-serif text-bronze tabular-nums">${s.date}</span>${renderBadge(s.status, true)}</div>
+                      </div>
+                      <p class="text-sm text-textMuted">${s.text}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <aside class="rounded-2xl bg-surface border border-border p-5 h-fit space-y-4">
+              <div class="text-xs uppercase tracking-wider text-bronze font-semibold">Сводка операции</div>
+              <div><div class="text-xs text-textMuted">Итог</div><p class="text-sm text-textMain mt-0.5">${b.outcome}</p></div>
+              <div><div class="text-xs text-textMuted">Описание</div><p class="text-sm text-textMuted mt-0.5">${b.summary}</p></div>
+              <div><div class="text-xs text-textMuted">Потери</div><p class="text-sm text-textMuted mt-0.5">${b.losses}</p></div>
+            </aside>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAttacks() {
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'РФ–Украина', action: "navigate('war')" }, { label: 'Атаки' }])}
+          ${renderWarSubNav('attacks')}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-2">Атаки и обстрелы</h1>
+          <p class="text-sm text-textMuted mb-6">Документирование массированных атак, последствий и отдельных официальных заявлений государств.</p>
+          <div class="space-y-4">
+            ${ATTACKS.map(a => `
+              <button onclick="navigate('attack-detail',{selectedAttackId:'${a.id}'})" class="w-full text-left rounded-2xl bg-surface border border-border p-5 hover:border-bronze/60 transition">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="font-serif text-bronze text-sm tabular-nums">${a.date}</span>
+                  <span class="px-2 py-0.5 rounded bg-bg border border-border text-[11px] text-textMuted">${a.type}</span>
+                  ${renderBadge(a.status, true)}
+                </div>
+                <h3 class="font-serif text-xl font-bold text-textMain">${a.location}</h3>
+                <p class="text-sm text-textMuted mt-1">${a.targets}</p>
+                <div class="text-xs text-bronze font-semibold mt-3">Заявлений государств: ${a.statements.length} · Открыть карточку →</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAttackDetail() {
+      const a = ATTACKS.find(x => x.id === state.selectedAttackId) || ATTACKS[0];
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'Атаки', action: "navigate('attacks')" }, { label: a.date }])}
+          <article class="max-w-4xl rounded-2xl bg-surface border border-border p-7 space-y-5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-serif text-bronze tabular-nums">${a.date}</span>
+              <span class="px-2 py-0.5 rounded bg-bg border border-border text-xs text-textMuted">${a.type}</span>
+              ${renderBadge(a.status, true)}
+            </div>
+            <h1 class="font-serif text-3xl font-bold text-textMain">${a.location}</h1>
+            <dl class="space-y-3 text-sm pt-2">
+              <div class="p-3 rounded-lg bg-bg border border-border"><dt class="text-xs text-textMuted">Цели и объекты</dt><dd class="text-textMain mt-0.5">${a.targets}</dd></div>
+              <div class="p-3 rounded-lg bg-bg border border-border"><dt class="text-xs text-textMuted">Погибшие и пострадавшие</dt><dd class="text-textMain mt-0.5">${a.casualties}</dd></div>
+              <div class="p-3 rounded-lg bg-bg border border-border"><dt class="text-xs text-textMuted">Сбитые воздушные цели (официальные сообщения)</dt><dd class="text-steel mt-0.5">${a.intercepted}</dd></div>
+              <div class="p-3 rounded-lg bg-bg border border-border"><dt class="text-xs text-textMuted">Последствия</dt><dd class="text-textMain mt-0.5">${a.consequences}</dd></div>
+            </dl>
+            <div class="pt-4 border-t border-border">
+              <h2 class="font-serif text-xl font-bold text-textMain mb-3">Заявления государств и международных организаций</h2>
+              <div class="space-y-3">
+                ${(a.statements || []).map(st => `
+                  <div class="p-4 rounded-xl bg-bg border border-border space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="px-2 py-0.5 rounded text-[11px] font-semibold border ${st.entity === 'Украина' ? 'bg-sky-500/10 text-sky-300 border-sky-500/30' : st.entity === 'Российская Федерация' ? 'bg-orange-500/10 text-orange-300 border-orange-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'}">${st.entity}</span>
+                      <span class="text-xs font-serif text-bronze tabular-nums">${st.date}</span>
+                    </div>
+                    <div class="text-xs text-textMain font-medium">${st.author}</div>
+                    <p class="text-sm text-textMuted leading-relaxed">${st.text}</p>
+                    <div class="text-xs pt-1"><span class="text-textMuted">Источник:</span> <a href="${st.url}" target="_blank" rel="noopener noreferrer" class="text-steel hover:underline">${st.source} →</a></div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </article>
+        </div>
+      `;
+    }
+
+    function renderWeapons() {
+      // Шаг 1: Выбор страны
+      if (!state.weaponCountry) {
+        return `
+          <div class="fade-in">
+            ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'РФ–Украина', action: "navigate('war')" }, { label: 'Вооружение' }])}
+            ${renderWarSubNav('weapons')}
+            <h1 class="font-serif text-3xl font-bold text-textMain mb-2">Каталог вооружения</h1>
+            <p class="text-sm text-textMuted mb-6">Шаг 1 из 3: выберите сторону конфликта.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              ${WEAPON_COUNTRIES.map(c => `
+                <button onclick="state.weaponCountry='${c.id}';render()" class="text-left rounded-2xl bg-surface border border-border p-7 hover:border-bronze/60 transition">
+                  <h3 class="font-serif text-2xl font-bold text-textMain">${c.name}</h3>
+                  <p class="text-sm text-textMuted mt-2">${c.desc}</p>
+                  <div class="mt-4 text-xs text-bronze font-semibold">Выбрать тип вооружения →</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      const countryObj = WEAPON_COUNTRIES.find(c => c.id === state.weaponCountry);
+      const byCountry = WEAPONS.filter(w => w.country === state.weaponCountry);
+
+      // Шаг 2: Выбор типа
+      if (!state.weaponCategory) {
+        const categories = [...new Map(byCountry.map(w => [w.category, w.categoryLabel])).entries()];
+        return `
+          <div class="fade-in">
+            ${renderBreadcrumbs([
+              { label: 'Главная', action: "navigate('home')" },
+              { label: 'Вооружение', action: "state.weaponCountry=null;render()" },
+              { label: countryObj.name }
+            ])}
+            ${renderWarSubNav('weapons')}
+            <h1 class="font-serif text-3xl font-bold text-textMain mb-2">${countryObj.name} — тип вооружения</h1>
+            <p class="text-sm text-textMuted mb-6">Шаг 2 из 3: выберите категорию.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${categories.map(([cat, label]) => `
+                <button onclick="state.weaponCategory='${cat}';render()" class="text-left rounded-2xl bg-surface border border-border p-5 hover:border-bronze/60 transition">
+                  <h3 class="font-serif text-lg font-bold text-textMain">${label}</h3>
+                  <div class="text-xs text-textMuted mt-1">Образцов: ${byCountry.filter(w => w.category === cat).length}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Шаг 3: Список образцов
+      const items = byCountry.filter(w => w.category === state.weaponCategory);
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([
+            { label: 'Главная', action: "navigate('home')" },
+            { label: 'Вооружение', action: "state.weaponCountry=null;state.weaponCategory=null;render()" },
+            { label: countryObj.name, action: "state.weaponCategory=null;render()" },
+            { label: items[0]?.categoryLabel || '' }
+          ])}
+          ${renderWarSubNav('weapons')}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-6">${items[0]?.categoryLabel || 'Образцы'}</h1>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${items.map(w => `
+              <button onclick="navigate('weapon-detail',{selectedWeaponId:'${w.id}'})" class="text-left rounded-2xl bg-surface border border-border p-5 hover:border-bronze/60 transition">
+                <div class="flex flex-wrap items-center gap-2 mb-2">${renderBadge(w.verification, true)}<span class="text-xs text-bronze">${w.sideLabel}</span></div>
+                <h3 class="font-serif text-2xl font-bold text-textMain">${w.name}</h3>
+                <p class="text-xs text-textMuted mt-2">${w.specs}</p>
+                <div class="mt-4 text-xs text-bronze font-semibold">Открыть подробную карточку →</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWeaponDetail() {
+      const w = WEAPONS.find(x => x.id === state.selectedWeaponId) || WEAPONS[0];
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([
+            { label: 'Главная', action: "navigate('home')" },
+            { label: 'Вооружение', action: "state.weaponCountry=null;state.weaponCategory=null;navigate('weapons')" },
+            { label: w.name }
+          ])}
+          <article class="max-w-4xl rounded-2xl bg-surface border border-border p-7 space-y-6">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded bg-bg border border-border text-xs text-textMuted">${w.categoryLabel}</span>
+              <span class="text-xs text-bronze font-semibold">${w.sideLabel}</span>
+              ${renderBadge(w.verification, true)}
+            </div>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-textMain">${w.name}</h1>
+
+            ${w.image ? `
+              <div class="rounded-xl overflow-hidden border border-border bg-bg">
+                <img src="${w.image}" alt="${w.name}" onerror="this.onerror=null;this.src='https://placehold.co/800x360/161B22/C89B54?text=${encodeURIComponent(w.name)}';" class="w-full max-h-80 object-contain bg-bg p-3" />
+              </div>
+            ` : ''}
+
+            ${w.info ? `
+              <div class="rounded-xl bg-bg border border-border p-5">
+                <h2 class="font-serif text-lg font-bold text-textMain mb-3">Основная информация</h2>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div><dt class="text-xs text-textMuted">Страна-разработчик</dt><dd class="text-textMain mt-0.5">${w.info.developerCountry}</dd></div>
+                  <div><dt class="text-xs text-textMuted">Разработчик</dt><dd class="text-textMain mt-0.5">${w.info.developer}</dd></div>
+                  <div><dt class="text-xs text-textMuted">Производитель</dt><dd class="text-textMain mt-0.5">${w.info.manufacturer}</dd></div>
+                  <div><dt class="text-xs text-textMuted">Тип</dt><dd class="text-textMain mt-0.5">${w.info.type}</dd></div>
+                  <div><dt class="text-xs text-textMuted">Год разработки</dt><dd class="text-textMain mt-0.5">${w.info.devYear}</dd></div>
+                  <div><dt class="text-xs text-textMuted">Год принятия на вооружение</dt><dd class="text-textMain mt-0.5">${w.info.adopted}</dd></div>
+                  <div><dt class="text-xs text-textMuted">Статус</dt><dd class="text-emerald-400 font-medium mt-0.5">${w.info.status}</dd></div>
+                  <div class="sm:col-span-2"><dt class="text-xs text-textMuted">Страны-операторы</dt><dd class="text-textMain mt-0.5">${w.info.operators}</dd></div>
+                </dl>
+              </div>
+            ` : ''}
+
+            ${w.description ? `<div><h2 class="font-serif text-xl font-bold text-textMain mb-2">Описание</h2><p class="text-sm text-textMain/90 leading-relaxed">${w.description}</p></div>` : ''}
+            ${w.history ? `<div><h2 class="font-serif text-xl font-bold text-textMain mb-2">История создания</h2><div class="space-y-2.5 text-sm text-textMuted leading-relaxed">${w.history.map(p => `<p>${p}</p>`).join('')}</div></div>` : ''}
+
+            ${w.specsTable ? `
+              <div>
+                <h2 class="font-serif text-xl font-bold text-textMain mb-3">Технические характеристики</h2>
+                <div class="overflow-x-auto rounded-xl border border-border">
+                  <table class="w-full text-left text-sm"><tbody class="divide-y divide-border bg-bg">
+                    ${w.specsTable.map(([k, v]) => `<tr><td class="px-4 py-2.5 text-textMuted w-1/3">${k}</td><td class="px-4 py-2.5 text-textMain font-medium">${v}</td></tr>`).join('')}
+                  </tbody></table>
+                </div>
+              </div>
+            ` : `
+              <dl class="space-y-3 text-sm pt-2">
+                <div class="p-3 rounded-lg bg-bg border border-border"><dt class="text-xs text-textMuted">Страна происхождения</dt><dd class="text-textMain mt-0.5">${w.origin}</dd></div>
+                <div class="p-3 rounded-lg bg-bg border border-border"><dt class="text-xs text-textMuted">Основные характеристики</dt><dd class="text-textMain mt-0.5">${w.specs}</dd></div>
+              </dl>
+            `}
+
+            <dl class="space-y-3 text-sm pt-2 border-t border-border">
+              <div class="p-3 rounded-lg bg-bg border border-border"><dt class="text-xs text-textMuted">Использование</dt><dd class="text-textMain mt-0.5">${w.usage}</dd></div>
+              <div class="p-3 rounded-lg bg-bg border border-border"><dt class="text-xs text-textMuted">Статус и источник подтверждения</dt><dd class="text-steel mt-0.5">${w.status} — ${w.source}</dd></div>
+            </dl>
+          </article>
+        </div>
+      `;
+    }
+
+    function renderEvents() {
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'РФ–Украина', action: "navigate('war')" }, { label: 'События и заявления' }])}
+          ${renderWarSubNav('events')}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-6">События и заявления</h1>
+          <div class="space-y-3">
+            ${EVENTS.map(e => `
+              <div class="rounded-2xl bg-surface border border-border p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="font-serif text-bronze text-sm tabular-nums">${e.date}</span>
+                    ${renderBadge(e.status, true)}
+                  </div>
+                  <h3 class="font-serif text-lg font-bold text-textMain">${e.title}</h3>
+                  <div class="text-xs text-textMuted mt-0.5">Источник: ${e.source}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStats() {
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'РФ–Украина', action: "navigate('war')" }, { label: 'Статистика' }])}
+          ${renderWarSubNav('stats')}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-2">Статистика войны</h1>
+          <p class="text-sm text-textMuted mb-6">Все показатели сопровождаются статусом достоверности. Неподтверждённые данные не выдаются за факты.</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="rounded-2xl bg-surface border border-border p-5"><div class="text-xs text-textMuted">Начало войны</div><div class="font-serif text-2xl font-bold text-bronze mt-1 tabular-nums">2014</div><div class="mt-2">${renderBadge('CONFIRMED', true)}</div></div>
+            <div class="rounded-2xl bg-surface border border-border p-5"><div class="text-xs text-textMuted">Полномасштабное вторжение</div><div class="font-serif text-2xl font-bold text-bronze mt-1 tabular-nums">24.02.2022</div><div class="mt-2">${renderBadge('CONFIRMED', true)}</div></div>
+            <div class="rounded-2xl bg-surface border border-border p-5"><div class="text-xs text-textMuted">Точные совокупные потери</div><div class="font-serif text-xl font-bold text-textMain mt-1">Нет точных данных</div><div class="mt-2">${renderBadge('NO_DATA', true)}</div></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTimeline() {
+      const merged = [
+        ...PREHISTORY.map(x => ({ date: x.date, title: x.title, tag: 'Предыстория', status: x.status })),
+        ...EVENTS.map(x => ({ date: x.date, title: x.title, tag: 'Событие', status: x.status }))
+      ];
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'РФ–Украина', action: "navigate('war')" }, { label: 'Хронология' }])}
+          ${renderWarSubNav('timeline')}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-6">Общая хронология</h1>
+          <div class="space-y-2.5 border-l border-border pl-5">
+            ${merged.map(m => `
+              <div class="rounded-xl bg-surface border border-border p-4 relative">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="font-serif text-xs text-bronze tabular-nums">${m.date}</span>
+                  <span class="px-2 py-0.5 rounded bg-bg border border-border text-[10px] text-textMuted">${m.tag}</span>
+                  ${renderBadge(m.status, true)}
+                </div>
+                <div class="text-sm font-medium text-textMain">${m.title}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMaps() {
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'Карты' }])}
+          ${renderWarSubNav('maps')}
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h1 class="font-serif text-3xl font-bold text-textMain">Интерактивный атлас (OpenStreetMap + MapLibre GL JS)</h1>
+              <p class="text-xs text-textMuted mt-1">Бесплатные тайлы OpenStreetMap без API-ключа.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-lg bg-bg border border-border p-0.5">
+                <button onclick="setBaseMapStyle('carto-dark')" class="px-2.5 py-1 rounded text-[11px] transition ${state.baseMapStyle === 'carto-dark' ? 'bg-bronze text-bg font-semibold' : 'text-textMuted hover:text-textMain'}">Тёмная (OSM Dark)</button>
+                <button onclick="setBaseMapStyle('osm')" class="px-2.5 py-1 rounded text-[11px] transition ${state.baseMapStyle === 'osm' ? 'bg-bronze text-bg font-semibold' : 'text-textMuted hover:text-textMain'}">Классическая OSM</button>
+              </div>
+              <button onclick="state.layerCaptured=!state.layerCaptured;render()" class="px-2.5 py-1 rounded-lg text-[11px] border ${state.layerCaptured ? 'bg-red-500/20 text-red-300 border-red-500/40' : 'bg-surface border-border text-textMuted'}">Захваченные</button>
+              <button onclick="state.layerSettlements=!state.layerSettlements;render()" class="px-2.5 py-1 rounded-lg text-[11px] border ${state.layerSettlements ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' : 'bg-surface border-border text-textMuted'}">Города</button>
+            </div>
+          </div>
+          <div class="rounded-2xl bg-surface border border-border p-4">
+            <div id="maplibreAtlas" style="height: 520px; width: 100%;" class="rounded-xl border border-border bg-[#0b1017] overflow-hidden ${state.baseMapStyle === 'carto-dark' ? 'map-dark-filter' : ''}"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminEditor() {
+      return `
+        <div class="fade-in">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'Редактор автора (/admin/map-editor)' }])}
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-bronze/15 border border-bronze/40 text-[11px] text-bronze font-semibold mb-2">Роль: AUTHOR</div>
+              <h1 class="font-serif text-3xl font-bold text-textMain">Редактор карты фронта (/admin/map-editor)</h1>
+              <p class="text-sm text-textMuted mt-1">ЛКМ — добавить точку красной зоны. <strong>ПКМ</strong> — отменить последнюю точку. Завершить: кнопка ниже, двойной клик или <strong>Enter</strong>.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="finishDraftZone()" class="px-4 py-2 rounded-lg bg-bronze text-bg font-semibold text-xs hover:opacity-90 transition">Завершить зону + авто-серая (+${state.editorBufferKm} км)</button>
+              <button onclick="undoDraftPoint()" class="px-3 py-2 rounded-lg bg-surface border border-border text-xs text-textMain hover:border-bronze">Отменить точку (ПКМ)</button>
+              <button onclick="state.editorDraftPoints=[];state.editorMode='draw';initEditorMap()" class="px-3 py-2 rounded-lg bg-surface border border-border text-xs text-textMuted hover:text-textMain">Очистить черновик</button>
+              <button onclick="clearAllCustomZones()" class="px-3 py-2 rounded-lg bg-surface border border-red-500/40 text-xs text-red-400 hover:bg-red-500/10">Удалить все</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 rounded-2xl bg-surface border border-border p-4">
+              <div id="maplibreEditor" style="height: 520px; width: 100%;" class="rounded-xl border border-border bg-[#0b1017] overflow-hidden cursor-crosshair ${state.baseMapStyle === 'carto-dark' ? 'map-dark-filter' : ''}"></div>
+            </div>
+            <aside class="rounded-2xl bg-surface border border-border p-5 space-y-4">
+              <div class="text-xs uppercase tracking-wider text-bronze font-semibold">Режим работы</div>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <button onclick="setEditorMode('draw')" class="px-2.5 py-1.5 rounded-lg border ${state.editorMode === 'draw' ? 'bg-bronze text-bg border-bronze font-semibold' : 'bg-bg border-border text-textMuted'}">Рисовать красную</button>
+                <button onclick="setEditorMode('edit-red')" class="px-2.5 py-1.5 rounded-lg border ${state.editorMode === 'edit-red' ? 'bg-red-500 text-white border-red-500 font-semibold' : 'bg-bg border-border text-textMuted'}">Править красную</button>
+                <button onclick="setEditorMode('edit-grey')" class="px-2.5 py-1.5 rounded-lg border ${state.editorMode === 'edit-grey' ? 'bg-slate-400 text-bg border-slate-400 font-semibold' : 'bg-bg border-border text-textMuted'}">Править серую</button>
+              </div>
+              <div class="text-sm text-textMain">Точек в черновике: <span id="draftCount" class="font-semibold text-bronze tabular-nums">${state.editorDraftPoints.length}</span></div>
+              <div class="p-3 rounded-lg bg-bg border border-border text-xs text-textMuted leading-relaxed">
+                В режиме редактирования красной или серой зоны перетаскивайте маркеры вершин мышью. <strong>ПКМ по маркеру</strong> удаляет выбранную вершину. Все правки сохраняются в <code class="text-bronze">localStorage</code>.
+              </div>
+              <div class="pt-3 border-t border-border">
+                <div class="text-xs uppercase tracking-wider text-bronze font-semibold mb-2">Сохранённые зоны (${state.customZones.length})</div>
+                <div class="space-y-2 max-h-60 overflow-y-auto">
+                  ${state.customZones.length === 0
+                    ? '<p class="text-xs text-textMuted">Пока нет пользовательских зон.</p>'
+                    : state.customZones.map((z, idx) => `
+                        <div class="p-2.5 rounded-lg bg-bg border ${state.selectedZoneId === z.id ? 'border-bronze' : 'border-border'} text-xs space-y-1.5">
+                          <div class="flex items-center justify-between gap-2">
+                            <button onclick="selectZone('${z.id}')" class="text-textMain font-medium hover:text-bronze">${z.name || `Зона #${idx + 1}`}</button>
+                            <button onclick="deleteCustomZone(${idx})" class="text-red-400 hover:underline">Удалить</button>
+                          </div>
+                          <div class="flex flex-wrap gap-2 text-[11px] text-textMuted">
+                            <span>Красная: ${z.red.length} т.</span>
+                            <span>Серая: ${z.grey.length} т.</span>
+                            <button onclick="selectZone('${z.id}','edit-grey')" class="text-steel hover:underline">Править серую</button>
+                          </div>
+                        </div>
+                      `).join('')}
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMethodology() {
+      return `
+        <div class="fade-in max-w-4xl">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'Методология' }])}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-4">Методология и достоверность источников</h1>
+          <div class="space-y-3">
+            ${Object.entries(VERIFICATION).map(([k, v]) => `
+              <div class="rounded-xl bg-surface border border-border p-4 flex items-center justify-between gap-4">
+                <div><div class="mb-1">${renderBadge(k)}</div><div class="text-xs text-textMuted">Ключ статуса: <code>${k}</code></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFeedback() {
+      return `
+        <div class="fade-in max-w-2xl">
+          ${renderBreadcrumbs([{ label: 'Главная', action: "navigate('home')" }, { label: 'Обратная связь' }])}
+          <h1 class="font-serif text-3xl font-bold text-textMain mb-2">Сообщить об ошибке или предложить правку</h1>
+          <form onsubmit="event.preventDefault();showToast('Спасибо! Ваше сообщение принято в обработку.');this.reset();" class="rounded-2xl bg-surface border border-border p-6 space-y-4 mt-4">
+            <div>
+              <label class="block text-xs text-textMuted mb-1">Раздел / страница</label>
+              <input required type="text" placeholder="Например: АК-74М или Битва за Киев" class="w-full px-3 py-2 rounded-lg bg-bg border border-border text-sm text-textMain outline-none focus:border-bronze" />
+            </div>
+            <div>
+              <label class="block text-xs text-textMuted mb-1">Описание неточности и ссылка на источник</label>
+              <textarea required rows="4" class="w-full px-3 py-2 rounded-lg bg-bg border border-border text-sm text-textMain outline-none focus:border-bronze"></textarea>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-lg bg-bronze text-bg font-semibold text-sm hover:opacity-90">Отправить сообщение</button>
+          </form>
+        </div>
+      `;
+    }
+
+    // ============================================================
+    // 4. КАРТЫ MAPLIBRE GL JS + OPENSTREETMAP (БЕЗ API-КЛЮЧА)
+    // ============================================================
+    const FREE_OSM_STYLE = {
+      version: 8,
+      sources: {
+        'osm-classic': {
+          type: 'raster',
+          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          attribution: '© OpenStreetMap contributors'
+        }
+      },
+      layers: [{ id: 'osm-classic-layer', type: 'raster', source: 'osm-classic', minzoom: 0, maxzoom: 19 }]
+    };
+
+    function getActiveMapStyle() { return FREE_OSM_STYLE; }
+
+    function setBaseMapStyle(style) {
+      state.baseMapStyle = style;
+      render();
+    }
+
+    function buildBufferPolygon(points, bufferKm = 3) {
+      if (!points || points.length < 3) return [];
+      const cx = points.reduce((s, p) => s + p[0], 0) / points.length;
+      const cy = points.reduce((s, p) => s + p[1], 0) / points.length;
+      const degPad = Math.max(0.025, bufferKm * 0.011);
+      return points.map(([x, y]) => {
+        const dx = x - cx;
+        const dy = y - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        return [Number((x + (dx / len) * degPad).toFixed(4)), Number((y + (dy / len) * degPad).toFixed(4))];
+      });
+    }
+
+    function initAtlasMap() {
+      const el = document.getElementById('maplibreAtlas');
+      if (!el || typeof maplibregl === 'undefined') return;
+      destroyActiveMap();
+      const map = new maplibregl.Map({ container: 'maplibreAtlas', style: getActiveMapStyle(), center: [31.8, 48.6], zoom: 5.5 });
+      activeMap = map;
+
+      map.on('load', () => {
+        map.resize();
+        const features = [];
+        if (state.layerCaptured) {
+          state.customZones.forEach(z => {
+            if (z.grey?.length >= 3) features.push({ type: 'Feature', properties: { kind: 'grey' }, geometry: { type: 'Polygon', coordinates: [[...z.grey, z.grey[0]]] } });
+            if (z.red?.length >= 3) features.push({ type: 'Feature', properties: { kind: 'red' }, geometry: { type: 'Polygon', coordinates: [[...z.red, z.red[0]]] } });
+          });
+        }
+        map.addSource('zones', { type: 'geojson', data: { type: 'FeatureCollection', features } });
+        map.addLayer({ id: 'z-grey', type: 'fill', source: 'zones', filter: ['==', ['get', 'kind'], 'grey'], paint: { 'fill-color': '#94a3b8', 'fill-opacity': 0.35 } });
+        map.addLayer({ id: 'z-red', type: 'fill', source: 'zones', filter: ['==', ['get', 'kind'], 'red'], paint: { 'fill-color': '#ef4444', 'fill-opacity': 0.42 } });
+
+        if (state.layerSettlements) {
+          SETTLEMENTS.forEach(s => {
+            const html = `<strong>${s.name}</strong><div class="text-textMuted mt-1">${s.info}</div>` +
+              (s.battleId ? `<button onclick="navigate('battle-detail',{selectedBattleId:'${s.battleId}'})" class="mt-2 text-bronze underline">Открыть сражение →</button>` : '');
+            new maplibregl.Marker({ color: '#58A6FF', scale: 0.7 }).setLngLat([s.lng, s.lat]).setPopup(new maplibregl.Popup().setHTML(html)).addTo(map);
+          });
+        }
+      });
+    }
+
+    function initBattleMap() {
+      const el = document.getElementById('maplibreBattle');
+      if (!el || typeof maplibregl === 'undefined') return;
+      const b = BATTLES.find(x => x.id === state.selectedBattleId) || BATTLES[0];
+      destroyActiveMap();
+      const map = new maplibregl.Map({ container: 'maplibreBattle', style: getActiveMapStyle(), center: b.center, zoom: b.zoom });
+      activeMap = map;
+      map.on('load', () => {
+        map.resize();
+        new maplibregl.Marker({ color: '#C89B54' }).setLngLat(b.center).setPopup(new maplibregl.Popup().setHTML(`<strong>${b.title}</strong><div>${b.region}</div>`)).addTo(map);
+      });
+    }
+
+    function initEditorMap() {
+      const el = document.getElementById('maplibreEditor');
+      if (!el || typeof maplibregl === 'undefined') return;
+      destroyActiveMap();
+      draftMarkers = [];
+      editMarkers = [];
+
+      const map = new maplibregl.Map({ container: 'maplibreEditor', style: getActiveMapStyle(), center: [36.5, 48.2], zoom: 6.5, doubleClickZoom: false });
+      activeMap = map;
+
+      const clearMarkers = arr => { arr.forEach(m => { try { m.remove(); } catch (e) {} }); arr.length = 0; };
+
+      const refreshDraftSource = () => {
+        const features = [];
+        state.customZones.forEach(z => {
+          if (z.grey?.length >= 3) features.push({ type: 'Feature', properties: { kind: 'grey', id: z.id }, geometry: { type: 'Polygon', coordinates: [[...z.grey, z.grey[0]]] } });
+          if (z.red?.length >= 3) features.push({ type: 'Feature', properties: { kind: 'red', id: z.id }, geometry: { type: 'Polygon', coordinates: [[...z.red, z.red[0]]] } });
+        });
+        if (state.editorDraftPoints.length >= 2) features.push({ type: 'Feature', properties: { kind: 'draft-line' }, geometry: { type: 'LineString', coordinates: state.editorDraftPoints } });
+        if (state.editorDraftPoints.length >= 3) {
+          const grey = buildBufferPolygon(state.editorDraftPoints, state.editorBufferKm);
+          features.push({ type: 'Feature', properties: { kind: 'draft-grey' }, geometry: { type: 'Polygon', coordinates: [[...grey, grey[0]]] } });
+          features.push({ type: 'Feature', properties: { kind: 'draft-red' }, geometry: { type: 'Polygon', coordinates: [[...state.editorDraftPoints, state.editorDraftPoints[0]]] } });
+        }
+        const src = map.getSource('editor-zones');
+        if (src) src.setData({ type: 'FeatureCollection', features });
+        const dc = document.getElementById('draftCount');
+        if (dc) dc.textContent = String(state.editorDraftPoints.length);
+      };
+
+      const renderDraftMarkers = () => {
+        clearMarkers(draftMarkers);
+        if (state.editorMode !== 'draw') return;
+        state.editorDraftPoints.forEach(pt => {
+          draftMarkers.push(new maplibregl.Marker({ color: '#ef4444', scale: 0.65 }).setLngLat(pt).addTo(map));
+        });
+      };
+
+      const renderEditMarkers = () => {
+        clearMarkers(editMarkers);
+        if (state.editorMode !== 'edit-red' && state.editorMode !== 'edit-grey') return;
+        const zone = state.customZones.find(z => z.id === state.selectedZoneId) || state.customZones[0];
+        if (!zone) return;
+        state.selectedZoneId = zone.id;
+        const targetKey = state.editorMode === 'edit-grey' ? 'grey' : 'red';
+        const color = targetKey === 'grey' ? '#94a3b8' : '#ef4444';
+        (zone[targetKey] || []).forEach((pt, idx) => {
+          const m = new maplibregl.Marker({ color, draggable: true, scale: 0.72 }).setLngLat(pt).addTo(map);
+          m.on('drag', () => {
+            const ll = m.getLngLat();
+            zone[targetKey][idx] = [Number(ll.lng.toFixed(4)), Number(ll.lat.toFixed(4))];
+            refreshDraftSource();
+          });
+          m.on('dragend', () => saveCustomZones());
+          m.getElement().addEventListener('contextmenu', ev => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (zone[targetKey].length <= 3) { showToast('В полигоне должно оставаться минимум 3 точки.'); return; }
+            zone[targetKey].splice(idx, 1);
+            saveCustomZones();
+            refreshDraftSource();
+            renderEditMarkers();
+          });
+          editMarkers.push(m);
+        });
+      };
+
+      window._editorRefresh = () => { refreshDraftSource(); renderDraftMarkers(); renderEditMarkers(); };
+
+      map.on('load', () => {
+        map.resize();
+        map.addSource('editor-zones', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'ez-grey', type: 'fill', source: 'editor-zones', filter: ['in', ['get', 'kind'], ['literal', ['grey', 'draft-grey']]], paint: { 'fill-color': '#94a3b8', 'fill-opacity': 0.35 } });
+        map.addLayer({ id: 'ez-red', type: 'fill', source: 'editor-zones', filter: ['in', ['get', 'kind'], ['literal', ['red', 'draft-red']]], paint: { 'fill-color': '#ef4444', 'fill-opacity': 0.42 } });
+        map.addLayer({ id: 'ez-red-line', type: 'line', source: 'editor-zones', filter: ['in', ['get', 'kind'], ['literal', ['red', 'draft-red', 'draft-line']]], paint: { 'line-color': '#fca5a5', 'line-width': 2 } });
+        window._editorRefresh();
+      });
+
+      map.on('click', e => {
+        if (state.editorMode !== 'draw') return;
+        state.editorDraftPoints.push([Number(e.lngLat.lng.toFixed(4)), Number(e.lngLat.lat.toFixed(4))]);
+        window._editorRefresh();
+      });
+      map.on('dblclick', e => {
+        if (state.editorMode === 'draw' && state.editorDraftPoints.length >= 3) { e.preventDefault(); finishDraftZone(); }
+      });
+      map.getContainer().addEventListener('contextmenu', e => {
+        e.preventDefault();
+        if (state.editorMode === 'draw') undoDraftPoint();
+      });
+    }
+
+    function openAuthorEditor() {
+      state.isAuthor = true;
+      sessionStorage.setItem('wh_author', '1');
+      navigate('admin-editor');
+    }
+
+    function undoDraftPoint() {
+      if (state.editorDraftPoints.length === 0) return;
+      state.editorDraftPoints.pop();
+      if (window._editorRefresh) window._editorRefresh();
+      showToast('Последняя точка отменена.');
+    }
+
+    function finishDraftZone() {
+      if (state.editorDraftPoints.length < 3) { showToast('Поставьте минимум 3 точки на карте для завершения красной зоны.'); return; }
+      const id = 'zone-' + Date.now();
+      const red = [...state.editorDraftPoints];
+      const grey = buildBufferPolygon(red, state.editorBufferKm);
+      state.customZones.push({ id, parentRedId: id, name: `Зона #${state.customZones.length + 1}`, red, grey });
+      saveCustomZones();
+      state.editorDraftPoints = [];
+      state.selectedZoneId = id;
+      state.editorMode = 'edit-grey';
+      showToast('Красная зона завершена, серая зона (+3 км) создана автоматически и готова к редактированию.');
+      render();
+    }
+
+    function setEditorMode(mode) { state.editorMode = mode; render(); }
+    function selectZone(id, mode = 'edit-red') { state.selectedZoneId = id; state.editorMode = mode; render(); }
+    function deleteCustomZone(idx) { state.customZones.splice(idx, 1); saveCustomZones(); render(); }
+    function clearAllCustomZones() { state.customZones = []; state.editorDraftPoints = []; saveCustomZones(); render(); }
+
+    // ============================================================
+    // 5. ГЛОБАЛЬНЫЙ ПОИСК И ЗАПУСК
+    // ============================================================
+    function openSearch() {
+      document.getElementById('searchModal').classList.remove('hidden');
+      const inp = document.getElementById('searchInput');
+      inp.focus();
+      renderSearchResults();
+    }
+    function closeSearch() { document.getElementById('searchModal').classList.add('hidden'); }
+    function renderSearchResults() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const all = [
+        ...BATTLES.map(b => ({ label: b.title, sub: `Сражение · ${b.dates}`, act: `closeSearch();navigate('battle-detail',{selectedBattleId:'${b.id}'})` })),
+        ...WEAPONS.map(w => ({ label: w.name, sub: `Вооружение · ${w.sideLabel}`, act: `closeSearch();navigate('weapon-detail',{selectedWeaponId:'${w.id}'})` })),
+        ...ATTACKS.map(a => ({ label: `${a.date} — ${a.location}`, sub: `Атака · ${a.type}`, act: `closeSearch();navigate('attack-detail',{selectedAttackId:'${a.id}'})` })),
+        ...PREHISTORY.map(p => ({ label: p.title, sub: `Предыстория · ${p.date}`, act: `closeSearch();navigate('prehistory')` }))
+      ];
+      const filtered = q ? all.filter(x => (x.label + ' ' + x.sub).toLowerCase().includes(q)) : all.slice(0, 8);
+      document.getElementById('searchResults').innerHTML = filtered.length === 0
+        ? '<div class="p-4 text-xs text-textMuted">Ничего не найдено.</div>'
+        : filtered.map(x => `<button onclick="${x.act}" class="w-full text-left px-3 py-2 rounded-lg hover:bg-bg transition"><div class="text-sm text-textMain">${x.label}</div><div class="text-[11px] text-textMuted">${x.sub}</div></button>`).join('');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); openSearch(); }
+      if (e.key === 'Escape') closeSearch();
+      if (e.key === 'Enter' && state.route === 'admin-editor' && state.editorMode === 'draw' && state.editorDraftPoints.length >= 3) { finishDraftZone(); }
+    });
+
+    function render() {
+      const app = document.getElementById('app');
+      destroyActiveMap();
+      const routes = {
+        'home': renderHome,
+        'war': renderWarHub,
+        'prehistory': renderPrehistory,
+        'relations': renderRelations,
+        'battles': renderBattles,
+        'battle-detail': renderBattleDetail,
+        'attacks': renderAttacks,
+        'attack-detail': renderAttackDetail,
+        'weapons': renderWeapons,
+        'weapon-detail': renderWeaponDetail,
+        'events': renderEvents,
+        'stats': renderStats,
+        'timeline': renderTimeline,
+        'maps': renderMaps,
+        'admin-editor': renderAdminEditor,
+        'methodology': renderMethodology,
+        'feedback': renderFeedback
+      };
+      app.innerHTML = (routes[state.route] || renderHome)();
+      if (state.route === 'maps') setTimeout(initAtlasMap, 50);
+      if (state.route === 'battle-detail') setTimeout(initBattleMap, 50);
+      if (state.route === 'admin-editor') setTimeout(initEditorMap, 50);
+    }
+
+    render();
+  </script>
+</body>
+</html>
